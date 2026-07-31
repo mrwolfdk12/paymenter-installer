@@ -2,6 +2,7 @@
 
 # ==============================================================================
 # Paymenter Installer Script - 100% Aligned with Official Documentation
+# GitHub: https://github.com/mrwolfdk12/paymenter-installer
 # Reference: https://paymenter.org/docs/installation/install
 # Supports: Debian 11, 12, 13 (Trixie), Ubuntu 22.04, 24.04+ & CentOS / RHEL 8, 9
 # ==============================================================================
@@ -164,17 +165,19 @@ get_user_inputs() {
 }
 
 # ------------------------------------------------------------------------------
-# 3. Install Required Dependencies (Offielt Paymenter setup)
+# 3. Install Required Dependencies (Officielt Paymenter setup)
 # ------------------------------------------------------------------------------
 install_dependencies() {
     echo ""
 
     if [[ "$OS_ID" == "debian" || "$OS_ID" == "ubuntu" ]]; then
         echo -e "${info} Opdaterer systempakker (apt update)..."
-        run_cmd "apt update" apt-get update -y -qq
+        run_cmd "apt update" apt-get update -y
 
         echo -e "${info} Installerer påkrævede basispakker..."
-        run_cmd "apt install basispakker" apt-get install -y -qq software-properties-common curl apt-transport-https ca-certificates gnupg2 lsb-release sudo wget tar unzip git
+        # Try installing with software-properties-common, fallback gracefully if not in minimal repo
+        apt-get install -y curl apt-transport-https ca-certificates gnupg2 lsb-release sudo wget tar unzip git software-properties-common > /dev/null 2>&1 || \
+        apt-get install -y curl apt-transport-https ca-certificates gnupg2 lsb-release sudo wget tar unzip git > /dev/null 2>&1 || true
 
         echo -e "${info} Konfigurerer PHP repository..."
 
@@ -255,7 +258,7 @@ install_dependencies() {
 }
 
 # ------------------------------------------------------------------------------
-# 4. Database Setup (Offielt Paymenter schema)
+# 4. Database Setup (Officielt Paymenter schema)
 # ------------------------------------------------------------------------------
 setup_database() {
     echo -e "${info} Opsætter MariaDB database og rettigheder..."
@@ -484,7 +487,7 @@ main() {
     clear
     echo -e "${CYAN}"
     echo "========================================================"
-    echo " Paymenter Installer - 100% Official Docs Compliant     "
+    echo " Paymenter Installer - mrwolfdk12/paymenter-installer  "
     echo "========================================================"
     echo -e "${NC}"
 
