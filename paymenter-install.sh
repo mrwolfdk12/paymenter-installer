@@ -207,38 +207,32 @@ install_dependencies() {
             apt-get update -y -qq || true
         fi
 
-        # Detect active PHP CLI version if installed
-        PHP_ACTIVE_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null || true)
-        
-        if apt-cache show "php8.3-fpm" > /dev/null 2>&1; then
+        # Install stable PHP 8.3 & 8.2 along with default metapackages
+        echo -e "${info} Installerer PHP 8.3/8.2, PHP extensions, MariaDB & Nginx..."
+
+        apt-get install -y -qq \
+            php8.3 php8.3-common php8.3-cli php8.3-gd php8.3-mysql php8.3-mbstring php8.3-bcmath php8.3-xml php8.3-fpm php8.3-curl php8.3-zip php8.3-intl php8.3-redis \
+            php-fpm php-common php-cli php-mysql php-mbstring php-bcmath php-xml php-curl php-zip php-intl php-gd php-sqlite3 php-redis \
+            mariadb-server nginx redis-server composer || true
+
+        # Install extensions for PHP 8.5 if PHP 8.5 is present on the server
+        if command -v php8.5 &> /dev/null || [ -d "/etc/php/8.5" ]; then
+            apt-get install -y -qq php8.5-common php8.5-cli php8.5-gd php8.5-mysql php8.5-mbstring php8.5-bcmath php8.5-xml php8.5-fpm php8.5-curl php8.5-zip php8.5-intl php8.5-redis > /dev/null 2>&1 || true
+        fi
+
+        # Set default CLI PHP to stable PHP 8.3 (or 8.2) if available
+        if command -v php8.3 &> /dev/null; then
+            update-alternatives --set php /usr/bin/php8.3 > /dev/null 2>&1 || true
             PHP_VER="8.3"
-        elif apt-cache show "php8.2-fpm" > /dev/null 2>&1; then
+        elif command -v php8.2 &> /dev/null; then
+            update-alternatives --set php /usr/bin/php8.2 > /dev/null 2>&1 || true
             PHP_VER="8.2"
         else
-            PHP_VER="${PHP_ACTIVE_VER:-8.3}"
-        fi
-
-        echo -e "${info} Installerer PHP ${PHP_VER}, PHP extensions (xml, dom, intl, mysql, zip, curl), MariaDB & Nginx..."
-
-        # Base PHP packages + version-specific packages to cover all CLI/FPM versions
-        PHP_PKGS="php-fpm php-common php-cli php-mysql php-mbstring php-bcmath php-xml php-curl php-zip php-intl php-gd php-sqlite3 php-redis mariadb-server nginx redis-server composer"
-        
-        if [[ -n "$PHP_VER" ]]; then
-            PHP_PKGS="$PHP_PKGS php${PHP_VER} php${PHP_VER}-common php${PHP_VER}-cli php${PHP_VER}-gd php${PHP_VER}-mysql php${PHP_VER}-mbstring php${PHP_VER}-bcmath php${PHP_VER}-xml php${PHP_VER}-fpm php${PHP_VER}-curl php${PHP_VER}-zip php${PHP_VER}-intl php${PHP_VER}-redis"
-        fi
-
-        if [[ -n "$PHP_ACTIVE_VER" && "$PHP_ACTIVE_VER" != "$PHP_VER" ]]; then
-            PHP_PKGS="$PHP_PKGS php${PHP_ACTIVE_VER}-common php${PHP_ACTIVE_VER}-cli php${PHP_ACTIVE_VER}-gd php${PHP_ACTIVE_VER}-mysql php${PHP_ACTIVE_VER}-mbstring php${PHP_ACTIVE_VER}-bcmath php${PHP_ACTIVE_VER}-xml php${PHP_ACTIVE_VER}-curl php${PHP_ACTIVE_VER}-zip php${PHP_ACTIVE_VER}-intl php${PHP_ACTIVE_VER}-redis"
-        fi
-
-        run_cmd "apt install PHP & servere" apt-get install -y -qq $PHP_PKGS || true
-
-        # Ensure redis & xml & mysql & intl & zip are enabled
-        phpenmod redis xml dom intl pdo_mysql mysqlnd mbstring bcmath curl zip gd 2>/dev/null || true
-
-        if [[ -z "$PHP_VER" ]]; then
             PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null || echo "8.3")
         fi
+
+        # Enable extensions across all PHP versions
+        phpenmod redis xml dom intl pdo_mysql mysqlnd mbstring bcmath curl zip gd 2>/dev/null || true
 
     elif [[ "$OS_ID" == "centos" || "$OS_ID" == "almalinux" || "$OS_ID" == "rocky" || "$OS_ID" == "rhel" ]]; then
         echo -e "${info} Konfigurerer EPEL og Remi PHP repositories til CentOS/RHEL..."
