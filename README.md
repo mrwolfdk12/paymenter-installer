@@ -14,6 +14,29 @@ Dette installation-script er **100% afstemt og overholder alle instruktioner** f
 
 ---
 
+## 🚀 Lyn-installation (One-Liner)
+
+Du kan køre installationen direkte på din server som **root** med denne én-linjes kommando:
+
+```bash
+bash <(curl -sSL https://raw.githubusercontent.com/mrwolfdk12/paymenter-installer/main/paymenter-install.sh)
+```
+
+eller download og kør manuelt:
+
+```bash
+# 1. Download scriptet
+curl -Lo paymenter-install.sh https://raw.githubusercontent.com/mrwolfdk12/paymenter-installer/main/paymenter-install.sh
+
+# 2. Gør scriptet eksekverbart
+chmod +x paymenter-install.sh
+
+# 3. Kør scriptet
+./paymenter-install.sh
+```
+
+---
+
 ## ⚙️ 100% Overensstemmelse med den Officielle Dokumentation
 
 Scriptet udfører præcist de samme trin som beskrevet i Paymenters dokumentation:
@@ -34,23 +57,6 @@ Scriptet udfører præcist de samme trin som beskrevet i Paymenters dokumentatio
 
 ---
 
-## 🛠️ Kør installationen på din server
-
-Som **root** (eller via `sudo`):
-
-```bash
-# 1. Download scriptet
-curl -Lo paymenter-install.sh https://raw.githubusercontent.com/DIT_BRUGERNAVN/Paymenter-CLI/main/paymenter-install.sh
-
-# 2. Gør scriptet eksekverbart
-chmod +x paymenter-install.sh
-
-# 3. Kør scriptet
-./paymenter-install.sh
-```
-
----
-
 ## 🔐 SSL (HTTPS) Certifikat
 
 Efter installationen anbefales det at køre Certbot:
@@ -65,3 +71,9 @@ dnf install certbot python3-certbot-nginx -y
 # Opret SSL certifikat:
 certbot --nginx -d ditdomaene.dk
 ```
+
+---
+
+## 📜 Repo & Credits
+- **GitHub Repository**: [mrwolfdk12/paymenter-installer](https://github.com/mrwolfdk12/paymenter-installer)
+- **Officiel Paymenter Dokumentation**: [paymenter.org/docs](https://paymenter.org/docs/installation/install)
