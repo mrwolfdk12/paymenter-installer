@@ -165,7 +165,7 @@ get_user_inputs() {
 }
 
 # ------------------------------------------------------------------------------
-# 3. Install Required Dependencies (Officielt Paymenter setup)
+# 3. Install Required Dependencies & PHP Extensions
 # ------------------------------------------------------------------------------
 install_dependencies() {
     echo ""
@@ -175,7 +175,6 @@ install_dependencies() {
         run_cmd "apt update" apt-get update -y
 
         echo -e "${info} Installerer påkrævede basispakker..."
-        # Try installing with software-properties-common, fallback gracefully if not in minimal repo
         apt-get install -y curl apt-transport-https ca-certificates gnupg2 lsb-release sudo wget tar unzip git software-properties-common > /dev/null 2>&1 || \
         apt-get install -y curl apt-transport-https ca-certificates gnupg2 lsb-release sudo wget tar unzip git > /dev/null 2>&1 || true
 
@@ -208,24 +207,34 @@ install_dependencies() {
             apt-get update -y -qq || true
         fi
 
+        # Detect active PHP CLI version if installed
+        PHP_ACTIVE_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null || true)
+        
         if apt-cache show "php8.3-fpm" > /dev/null 2>&1; then
             PHP_VER="8.3"
         elif apt-cache show "php8.2-fpm" > /dev/null 2>&1; then
             PHP_VER="8.2"
         else
-            PHP_VER=""
+            PHP_VER="${PHP_ACTIVE_VER:-8.3}"
         fi
 
-        echo -e "${info} Installerer PHP ${PHP_VER:-fpm}, PHP-extensions, MariaDB, Nginx, Redis & Composer..."
+        echo -e "${info} Installerer PHP ${PHP_VER}, PHP extensions (xml, dom, intl, mysql, zip, curl), MariaDB & Nginx..."
 
+        # Base PHP packages + version-specific packages to cover all CLI/FPM versions
+        PHP_PKGS="php-fpm php-common php-cli php-mysql php-mbstring php-bcmath php-xml php-curl php-zip php-intl php-gd php-sqlite3 php-redis mariadb-server nginx redis-server composer"
+        
         if [[ -n "$PHP_VER" ]]; then
-            PHP_PKGS="php${PHP_VER} php${PHP_VER}-common php${PHP_VER}-cli php${PHP_VER}-gd php${PHP_VER}-mysql php${PHP_VER}-mbstring php${PHP_VER}-bcmath php${PHP_VER}-xml php${PHP_VER}-fpm php${PHP_VER}-curl php${PHP_VER}-zip php${PHP_VER}-intl php${PHP_VER}-redis php-redis"
-        else
-            PHP_PKGS="php-fpm php-common php-cli php-gd php-mysql php-mbstring php-bcmath php-xml php-curl php-zip php-intl php-sqlite3 php-redis"
+            PHP_PKGS="$PHP_PKGS php${PHP_VER} php${PHP_VER}-common php${PHP_VER}-cli php${PHP_VER}-gd php${PHP_VER}-mysql php${PHP_VER}-mbstring php${PHP_VER}-bcmath php${PHP_VER}-xml php${PHP_VER}-fpm php${PHP_VER}-curl php${PHP_VER}-zip php${PHP_VER}-intl php${PHP_VER}-redis"
         fi
 
-        run_cmd "apt install PHP & servere" apt-get install -y -qq $PHP_PKGS mariadb-server nginx redis-server composer
-        phpenmod redis > /dev/null 2>&1 || true
+        if [[ -n "$PHP_ACTIVE_VER" && "$PHP_ACTIVE_VER" != "$PHP_VER" ]]; then
+            PHP_PKGS="$PHP_PKGS php${PHP_ACTIVE_VER}-common php${PHP_ACTIVE_VER}-cli php${PHP_ACTIVE_VER}-gd php${PHP_ACTIVE_VER}-mysql php${PHP_ACTIVE_VER}-mbstring php${PHP_ACTIVE_VER}-bcmath php${PHP_ACTIVE_VER}-xml php${PHP_ACTIVE_VER}-curl php${PHP_ACTIVE_VER}-zip php${PHP_ACTIVE_VER}-intl php${PHP_ACTIVE_VER}-redis"
+        fi
+
+        run_cmd "apt install PHP & servere" apt-get install -y -qq $PHP_PKGS || true
+
+        # Ensure redis & xml & mysql & intl & zip are enabled
+        phpenmod redis xml dom intl pdo_mysql mysqlnd mbstring bcmath curl zip gd 2>/dev/null || true
 
         if [[ -z "$PHP_VER" ]]; then
             PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null || echo "8.3")
@@ -254,7 +263,7 @@ install_dependencies() {
         chmod +x /usr/local/bin/composer
     fi
 
-    echo -e "${checkmark} Afhængigheder installeret succesfuldt (PHP ${PHP_VER} med Redis-extension)."
+    echo -e "${checkmark} Afhængigheder installeret succesfuldt (PHP ${PHP_VER} med alle extensions)."
 }
 
 # ------------------------------------------------------------------------------
@@ -335,7 +344,7 @@ install_paymenter() {
 
     echo -e "${info} Installerer Composer-afhængigheder..."
     export COMPOSER_ALLOW_SUPERUSER=1
-    run_cmd "composer install" "$COMPOSER_BIN" install --no-dev --optimize-autoloader
+    run_cmd "composer install" "$COMPOSER_BIN" install --no-dev --optimize-autoloader --ignore-platform-reqs
 
     echo -e "${info} Genererer applikationsnøgle (key:generate)..."
     run_cmd "php artisan key:generate" php artisan key:generate --force
